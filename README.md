@@ -1,161 +1,90 @@
-# Exhaustive Token-Level Annotation of Episodic and Semantic Memory in Autobiographical Narratives
+# Token-Level Annotation of Episodic and Semantic Memory
 
-## Overview
+Transformer-based NLP pipeline for automatically identifying episodic and semantic memory segments in French autobiographical clinical narratives.
 
-This project investigates the **automatic token-level annotation of autobiographical interview narratives**, with the objective of distinguishing between **episodic memory** and **semantic memory** segments.
+## At a glance
 
-Autobiographical memory plays a fundamental role in human cognition and identity construction. In cognitive neuropsychology, episodic memory refers to the recollection of personally experienced events anchored in time and space, whereas semantic memory concerns decontextualized, general knowledge about oneself or the world.
+- **Task:** token classification / sequence labeling
+- **Language:** French
+- **Labels:** BIO scheme for episodic and semantic spans
+- **Models:** CamemBERT, ModernCamemBERT, and DeBERTa-based architectures
+- **Evaluation:** strict patient-level cross-validation
+- **Domain:** clinical NLP and neuropsychology
 
-Manual annotation of such narratives is time-consuming, costly, and subject to inter-annotator variability. This project proposes a robust **Transformer-based NLP framework** to automate this process in a clinically realistic setting.
+## Problem
 
----
+Episodic memory describes personally experienced events anchored in time and space, whereas semantic memory concerns general, decontextualized knowledge. Manually annotating these distinctions in clinical narratives is time-consuming and can vary between annotators.
 
-## Research Objective
+This project investigates whether Transformer models can automate the annotation while preserving cross-patient generalization on a limited and imbalanced clinical dataset.
 
-The central research question addressed in this work is:
+## Task formulation
 
-> How can we design a model capable of automatically annotating autobiographical narratives by distinguishing episodic from semantic memory segments, while ensuring robustness and cross-patient generalization in a constrained clinical dataset?
+The problem is formulated as a sequence-labeling task using the BIO scheme:
 
----
+- `B-E` / `I-E`: episodic memory segment
+- `B-S` / `I-S`: semantic memory segment
+- `O`: outside an annotated segment
 
-##  Task Formulation
+Evaluation is performed at span level using precision, recall, macro-F1, weighted-F1, and accuracy.
 
-The problem is formulated as a **sequence labeling task** using the BIO tagging scheme:
+## Experimental pipeline
 
-- `B-E` / `I-E` → Episodic memory segments  
-- `B-S` / `I-S` → Semantic memory segments  
-- `O` → Outside  
+1. Prepare and normalize the interview corpus.
+2. Segment interviews into sentences to reduce contextual noise.
+3. Convert annotations to BIO labels.
+4. Fine-tune Transformer models for token classification.
+5. Evaluate with five-fold patient-level cross-validation.
+6. Analyze errors and cross-patient generalization.
 
-Evaluation is performed at the **span level** using standard metrics:
-- Precision
-- Recall
-- Macro-F1
-- Weighted-F1
-- Accuracy
+## Leakage-safe evaluation
 
----
+All sentences from one patient remain in the same data split. This prevents patient-specific language patterns from appearing in both training and evaluation data and provides a more realistic measure of generalization.
 
-## Methodology
+## Investigated approaches
 
-### Pre-trained Language Models
+### Sentence-level segmentation
 
-We evaluate several Transformer-based models adapted for French clinical narratives:
+Interviews are segmented into sentences before training to improve linguistic consistency and boundary detection.
 
-- **CamemBERT**
-- **ModernCamemBERT**
-- DeBERTa-based architectures
+### Dynamic patient-wise sampling
 
-These models are fine-tuned for token-level classification.
+Training samples are balanced across patients at each epoch to limit overfitting to the most represented narrative styles.
 
----
+### Multi-task learning
 
-### Sentence-Level Segmentation (H1)
+The main BIO-tagging task is combined with an auxiliary interview-level prediction objective to encourage more coherent internal representations.
 
-Interviews are segmented into sentences before training.
-
-This reduces contextual noise and:
-- Improves linguistic homogeneity
-- Facilitates boundary detection
-- Enhances macro-F1 performance
-
----
-
-### Strict Patient-Wise Splitting
-
-To prevent information leakage and ensure realistic evaluation:
-
-- No sentence from the same patient appears in both train and test sets.
-- 5-fold cross-validation is performed at the **patient level**.
-
-This setup enforces true **cross-patient generalization**, which is critical in clinical NLP.
-
----
-
-### Dynamic Patient-Wise Sampling (H2)
-
-To mitigate imbalance across patients:
-
-- Each training epoch samples a balanced number of sentences per patient.
-- This prevents overfitting to dominant narrative styles.
-- It enhances robustness and generalization.
-
----
-
-### Multi-Task Learning Framework (H3)
-
-We introduce a **multi-task learning (MTL)** setup:
-
-- Primary task: Token-level BIO tagging
-- Auxiliary task: Global interview-level prediction (memory distribution signals)
-
-This multi-level supervision:
-- Encourages coherent internal representations
-- Improves discrimination between linguistically similar memory types
-
----
-
-## Key Challenges
-
-This task presents several domain-specific difficulties:
-
-- Strong linguistic similarity between episodic and semantic memory
-- Limited and imbalanced dataset
-- High inter-individual variability in narratives
-- Clinical constraints (small sample size, high ambiguity)
-
-Error analysis reveals that most confusions arise from subtle contextual differences rather than lexical cues alone.
-
----
-
-## Contributions
-
-This work provides:
-
-1. **Formalization of episodic/semantic distinction** as a token-level sequential annotation task in clinical French narratives.
-2. **Systematic evaluation** of segmentation, dynamic sampling, and multi-task learning.
-3. **Strict experimental protocol** preventing patient-level data leakage.
-4. **Detailed error analysis** highlighting linguistic ambiguity as the main source of model confusion.
-5. A computational bridge between **clinical neuropsychology and NLP**.
-
----
-
-## Results
-
-Our experiments show that:
+## Main observations
 
 - Sentence-level segmentation improves macro-F1.
-- Dynamic patient-wise sampling enhances generalization.
-- Multi-task learning improves robustness under constrained data.
-- ModernCamemBERT provides the best overall trade-off between precision and recall.
+- Patient-wise sampling improves generalization across narrative styles.
+- Multi-task learning increases robustness under limited-data conditions.
+- ModernCamemBERT provides the best overall balance between precision and recall in the conducted experiments.
+- Remaining errors are mainly caused by contextual ambiguity rather than simple lexical cues.
 
-The proposed framework significantly improves cross-patient robustness while maintaining strong span-level coherence.
+## Key challenges
 
----
+- Strong linguistic similarity between episodic and semantic content
+- Small and imbalanced clinical dataset
+- High variability between patients
+- Ambiguous segment boundaries
 
-## Keywords
+## Technologies
 
-Autobiographical Memory · Episodic Memory · Semantic Memory · Clinical NLP · Transformer Models · CamemBERT · Multi-Task Learning · Sequence Labeling · Token Classification · Neuropsychology
-
----
+Python · PyTorch · Hugging Face Transformers · CamemBERT · ModernCamemBERT · Pandas · BIO tagging · token classification
 
 ## Authors
 
-- **Eldis Ymeraj** — University of Caen Normandy  
-- **Redwan Omari** — University of Caen Normandy  
+- Eldis Ymeraj — University of Caen Normandy
+- Redwan Omari — University of Caen Normandy
 
----
+## Usage note
 
-## License
+The clinical corpus is not included in this public repository. The project is shared for academic and research purposes.
 
-This project is released for academic and research purposes.
+## Future work
 
----
-
-## Future Directions
-
-- Integration of explicit linguistic features (tense, temporal markers)
-- Hierarchical modeling (sentence + interview-level encoding)
-- Larger annotated clinical corpora
-- Alignment with neurocognitive theoretical frameworks
-
----
+- Integrate explicit linguistic features such as tense and temporal markers
+- Explore hierarchical sentence/interview representations
+- Evaluate on larger annotated clinical corpora
+- Strengthen alignment with neurocognitive theory
